@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reading - MangaHub</title>
+    <link rel="stylesheet" href="styles/index.css">
+    <link rel="stylesheet" href="styles/reading.css">
+</head>
+<body>
+    <div class="reading-page">
+        <div class="reading-header">
+            <button class="close-btn" id="closeBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <h2 id="mangaTitle">Loading...</h2>
+            <div class="page-info">
+                Page <span id="currentPage">1</span> / <span id="totalPages">20</span>
+            </div>
+        </div>
+
+        <div class="reading-content" id="readingContent">
+            <!-- Content loaded by JS -->
+        </div>
+
+        <div class="reading-controls" id="readingControls" style="display: none;">
+            <button class="nav-btn" id="prevBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                Previous
+            </button>
+            <div class="page-indicator">
+                <span id="pageIndicator">1 / 20</span>
+            </div>
+            <button class="nav-btn" id="nextBtn">
+                Next
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script type="module" src="js/reading.js"></script>
+</body>
+</html>
+

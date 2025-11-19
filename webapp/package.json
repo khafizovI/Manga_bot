@@ -1,0 +1,16 @@
+{
+  "name": "manga-reader",
+  "version": "1.0.0",
+  "description": "A modern manga reading platform with subscription-based access",
+  "type": "module",
+  "scripts": {
+    "dev": "npx http-server . -p 3000 -o",
+    "start": "npx http-server . -p 3000 -o"
+  },
+  "keywords": ["manga", "reading", "anime", "subscription"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
