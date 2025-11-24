@@ -1,34 +1,25 @@
 #!/bin/bash
-# Скрипт для запуска Frontend (веб-интерфейс)
+# Helper script to run static frontend via http-server
 
-# Перейти в корень проекта
+set -e
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/webapp"
 
-echo "🌐 Запуск Frontend..."
-echo "📁 Рабочая директория: $(pwd)"
-
-# Проверить, что мы в правильной директории
 if [ ! -f "index.html" ]; then
-    echo "❌ Файл index.html не найден!"
-    echo "Убедитесь, что вы запускаете скрипт из корня проекта"
+    echo "[error] index.html not found. Run the script from the project root."
     exit 1
 fi
 
-# Установить зависимости, если нужно
 if [ ! -d "node_modules" ]; then
-    echo "📦 Установка зависимостей..."
+    echo "[deps] Installing npm dependencies..."
     npm install
 fi
 
-# Запустить HTTP сервер
-echo "✅ Запуск HTTP сервера на http://localhost:3000"
-echo ""
-echo "🌐 Frontend будет доступен по адресу:"
-echo "   http://localhost:3000"
-echo ""
-echo "⚠️  Убедитесь, что backend запущен на http://localhost:8000"
-echo ""
+FRONTEND_PORT=${FRONTEND_PORT:-3000}
+BACKEND_PORT=${BACKEND_PORT:-9100}
+
+echo "[run] Frontend: http://localhost:$FRONTEND_PORT"
+echo "[hint] Backend should run at http://localhost:$BACKEND_PORT"
 
 npm start
-

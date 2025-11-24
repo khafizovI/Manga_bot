@@ -1,30 +1,41 @@
 #!/bin/bash
-# Скрипт для запуска FastAPI backend сервера
+# Helper script to run only the FastAPI backend locally
 
-# Перейти в корень проекта (где находится этот скрипт)
+set -e
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-echo "🚀 Запуск FastAPI backend..."
-echo "📁 Рабочая директория: $(pwd)"
-
-# Активировать виртуальное окружение
-if [ ! -d "venv" ]; then
-    echo "❌ Виртуальное окружение не найдено!"
-    echo "Создайте его командой: python3 -m venv venv"
+if [ -d "./venv" ]; then
+    VENV_DIR="./venv"
+elif [ -d "./.venv" ]; then
+    VENV_DIR="./.venv"
+else
+    echo "[error] Virtual environment not found. Create it via: python -m venv venv"
     exit 1
 fi
 
-source venv/bin/activate
+if [ -f "$VENV_DIR/bin/activate" ]; then
+    # shellcheck disable=SC1091
+    source "$VENV_DIR/bin/activate"
+elif [ -f "$VENV_DIR/Scripts/activate" ]; then
+    # shellcheck disable=SC1091
+    source "$VENV_DIR/Scripts/activate"
+else
+    echo "[error] Cannot find activate script in $VENV_DIR"
+    exit 1
+fi
 
-# Проверить, что мы в правильной директории
 if [ ! -f "backend/main.py" ]; then
-    echo "❌ Файл backend/main.py не найден!"
-    echo "Убедитесь, что вы запускаете скрипт из корня проекта"
+    echo "[error] backend/main.py not found. Run the script from the project root."
     exit 1
 fi
 
-# Запустить uvicorn
-echo "✅ Запуск uvicorn..."
-uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+if ! python -m pip show fastapi >/dev/null 2>&1; then
+    echo "[deps] Installing requirements..."
+    python -m pip install -r requirements.txt
+fi
 
+BACKEND_PORT=${BACKEND_PORT:-9100}
+echo "[run] Backend port: $BACKEND_PORT"
+uvicorn backend.main:app --host 0.0.0.0 --port "$BACKEND_PORT" --reload

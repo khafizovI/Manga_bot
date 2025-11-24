@@ -1,30 +1,40 @@
 #!/bin/bash
-# Скрипт для запуска Telegram бота
+# Helper script to run only the Telegram bot
 
-# Перейти в корень проекта (где находится этот скрипт)
+set -e
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-echo "🤖 Запуск Telegram бота..."
-echo "📁 Рабочая директория: $(pwd)"
-
-# Активировать виртуальное окружение
-if [ ! -d "venv" ]; then
-    echo "❌ Виртуальное окружение не найдено!"
-    echo "Создайте его командой: python3 -m venv venv"
+if [ -d "./venv" ]; then
+    VENV_DIR="./venv"
+elif [ -d "./.venv" ]; then
+    VENV_DIR="./.venv"
+else
+    echo "[error] Virtual environment not found. Create it via: python -m venv venv"
     exit 1
 fi
 
-source venv/bin/activate
+if [ -f "$VENV_DIR/bin/activate" ]; then
+    # shellcheck disable=SC1091
+    source "$VENV_DIR/bin/activate"
+elif [ -f "$VENV_DIR/Scripts/activate" ]; then
+    # shellcheck disable=SC1091
+    source "$VENV_DIR/Scripts/activate"
+else
+    echo "[error] Cannot find activate script in $VENV_DIR"
+    exit 1
+fi
 
-# Проверить, что мы в правильной директории
 if [ ! -f "bot.py" ]; then
-    echo "❌ Файл bot.py не найден!"
-    echo "Убедитесь, что вы запускаете скрипт из корня проекта"
+    echo "[error] bot.py not found. Run the script from the project root."
     exit 1
 fi
 
-# Запустить бота
-echo "✅ Запуск бота..."
-python bot.py
+if ! python -m pip show aiogram >/dev/null 2>&1; then
+    echo "[deps] Installing requirements..."
+    python -m pip install -r requirements.txt
+fi
 
+echo "[run] Starting Telegram bot..."
+python bot.py
