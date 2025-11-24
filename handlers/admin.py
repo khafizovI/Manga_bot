@@ -8,6 +8,7 @@ import httpx
 import config
 import os
 import tempfile
+import html
 from database.services import DatabaseService
 from database.admin_stats import AdminStats
 from backend.models import PaymentType
@@ -340,9 +341,10 @@ async def process_manga_pdf(message: Message, state: FSMContext, bot: Bot):
         
     except Exception as e:
         await state.clear()
+        safe_error = html.escape(str(e))
         await message.answer(
             f"❌ <b>Xatolik yuz berdi!</b>\n\n"
-            f"Xato: {str(e)}\n\n"
+            f"Xato: {safe_error}\n\n"
             f"<i>Qaytadan urinib ko'ring.</i>",
             reply_markup=content_management_keyboard()
         )
@@ -590,9 +592,10 @@ async def finish_and_save_manga(message: Message, state: FSMContext):
         
     except Exception as e:
         await state.clear()
+        safe_error = html.escape(str(e))
         await message.answer(
             f"❌ <b>Xatolik yuz berdi!</b>\n\n"
-            f"Xato: {str(e)}\n\n"
+            f"Xato: {safe_error}\n\n"
             f"<i>Qaytadan urinib ko'ring.</i>",
             reply_markup=content_management_keyboard()
         )

@@ -8,6 +8,7 @@ from typing import List, Optional
 from pydantic import BaseModel
 from datetime import datetime
 import os
+import config
 
 from backend.db import get_session
 from backend.models import Manga, Chapter, User
@@ -16,6 +17,32 @@ router = APIRouter(prefix="/api/manga", tags=["manga"])
 
 # Free chapters configuration
 FREE_CHAPTERS = int(os.getenv("FREE_CHAPTERS", "3"))
+MEDIA_BASE_URL = config.MEDIA_BASE_URL.rstrip("/")
+
+
+def _normalize_media_url(url: Optional[str]) -> Optional[str]:
+    """
+    Rewrites old media URLs to the current backend media proxy.
+    If the URL already points to the active media base, it is returned unchanged.
+    """
+    if not url:
+        return url
+
+    if url.startswith(MEDIA_BASE_URL):
+        return url
+
+    # If the URL contains /media/, keep the path and re-attach to the active base
+    if "/media/" in url:
+        path = url.split("/media/", 1)[1]
+        return f"{MEDIA_BASE_URL}/{path}"
+
+    # If it's a relative key/path, attach it to the media base
+    if not url.startswith("http"):
+        clean = url.lstrip("/")
+        return f"{MEDIA_BASE_URL}/{clean}"
+
+    # Unknown format, return as-is
+    return url
 
 
 class ChapterResponse(BaseModel):
@@ -112,7 +139,7 @@ async def get_manga_list(session: AsyncSession = Depends(get_session)):
         response.append(MangaListResponse(
             id=manga.id,
             title=manga.title,
-            cover_url=manga.cover_url,
+            cover_url=_normalize_media_url(manga.cover_url),
             description=manga.description,
             genre=genre_list,
             year=manga.year,
@@ -170,7 +197,7 @@ async def get_manga_detail(
     return MangaDetailResponse(
         id=manga.id,
         title=manga.title,
-        cover_url=manga.cover_url,
+        cover_url=_normalize_media_url(manga.cover_url),
         description=manga.description,
         genre=genre_list,
         year=manga.year,
@@ -212,7 +239,10 @@ async def get_chapter_pages(
     
     # Return pages based on access
     if is_free or has_subscription:
-        pages = chapter.pages_manifest.get("pages", [])
+        pages = [
+            _normalize_media_url(url)
+            for url in chapter.pages_manifest.get("pages", [])
+        ]
     else:
         # Locked chapter - return empty pages
         pages = []

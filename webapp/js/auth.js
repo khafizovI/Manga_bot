@@ -1,3 +1,5 @@
+import { API_BASE_URL } from './apiConfig.js';
+
 // Telegram WebApp API integration
 const tg = window.Telegram?.WebApp;
 
@@ -55,12 +57,7 @@ export async function isSubscribed() {
   const user = getUser();
   if (!user || !user.tg_id) return false;
   
-  // Try to fetch from backend
   try {
-const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
-const API_BASE_URL = LOCAL_HOSTS.includes(window.location.hostname)
-  ? 'http://localhost:8000'
-  : 'https://your-backend-url.com';
     const response = await fetch(`${API_BASE_URL}/api/profile/${user.tg_id}`);
     if (response.ok) {
       const data = await response.json();
@@ -94,11 +91,7 @@ export async function getDaysRemaining() {
   const user = getUser();
   if (!user || !user.tg_id) return 0;
   
-  // Try to fetch from backend
   try {
-    const API_BASE_URL = LOCAL_HOSTS.includes(window.location.hostname)
-      ? 'http://localhost:8000'
-      : 'https://your-backend-url.com';
     const response = await fetch(`${API_BASE_URL}/api/profile/${user.tg_id}`);
     if (response.ok) {
       const data = await response.json();

@@ -14,23 +14,41 @@ from PIL import Image
 import config
 
 
+def _safe_endpoint(url: str | None) -> str | None:
+    """Return None if endpoint is empty/whitespace so boto3 does not raise ValueError."""
+    if not url or not url.strip():
+        return None
+    return url
+
+
 class CloudStorageService:
     """Service for managing manga images in cloud storage with multiple cloud support"""
     
     def __init__(self):
         """Initialize S3 clients for all cloud storages"""
+        timeout_config = Config(
+            signature_version='s3v4',
+            connect_timeout=max(1, config.S3_CONNECT_TIMEOUT),
+            read_timeout=max(1, config.S3_READ_TIMEOUT),
+            retries={'max_attempts': max(1, config.S3_MAX_RETRIES)}
+        )
+
         # Cloud 1 (Primary)
+        endpoint_1 = _safe_endpoint(config.S3_ENDPOINT)
+        endpoint_2 = _safe_endpoint(config.S3_ENDPOINT_2)
+        endpoint_3 = _safe_endpoint(config.S3_ENDPOINT_3)
+
         self.cloud_1 = {
             'client': boto3.client(
                 's3',
-                endpoint_url=config.S3_ENDPOINT,
+                endpoint_url=endpoint_1,
                 aws_access_key_id=config.S3_ACCESS_KEY,
                 aws_secret_access_key=config.S3_SECRET_KEY,
                 region_name=config.S3_REGION,
-                config=Config(signature_version='s3v4')
+                config=timeout_config
             ),
             'bucket': config.S3_BUCKET,
-            'endpoint': config.S3_ENDPOINT,
+            'endpoint': endpoint_1 or "",
             'name': 'Cloud 1'
         }
         
@@ -38,14 +56,14 @@ class CloudStorageService:
         self.cloud_2 = {
             'client': boto3.client(
                 's3',
-                endpoint_url=config.S3_ENDPOINT_2,
+                endpoint_url=endpoint_2,
                 aws_access_key_id=config.S3_ACCESS_KEY_2,
                 aws_secret_access_key=config.S3_SECRET_KEY_2,
                 region_name=config.S3_REGION_2,
-                config=Config(signature_version='s3v4')
+                config=timeout_config
             ),
             'bucket': config.S3_BUCKET_2,
-            'endpoint': config.S3_ENDPOINT_2,
+            'endpoint': endpoint_2 or "",
             'name': 'Cloud 2'
         }
         
@@ -53,14 +71,14 @@ class CloudStorageService:
         self.cloud_3 = {
             'client': boto3.client(
                 's3',
-                endpoint_url=config.S3_ENDPOINT_3,
+                endpoint_url=endpoint_3,
                 aws_access_key_id=config.S3_ACCESS_KEY_3,
                 aws_secret_access_key=config.S3_SECRET_KEY_3,
                 region_name=config.S3_REGION_3,
-                config=Config(signature_version='s3v4')
+                config=timeout_config
             ),
             'bucket': config.S3_BUCKET_3,
-            'endpoint': config.S3_ENDPOINT_3,
+            'endpoint': endpoint_3 or "",
             'name': 'Cloud 3'
         }
         
@@ -71,8 +89,11 @@ class CloudStorageService:
         # Set default client and bucket based on active cloud
         self._set_active_cloud(self.active_cloud_id)
         
-        # Test connections
-        self._test_connections()
+        # Test connections only when explicitly enabled
+        if config.S3_VALIDATE_ON_START:
+            self._test_connections()
+        else:
+            print("[info] Skipping cloud storage connectivity checks (set S3_VALIDATE_ON_START=1 to enable)")
     
     def _set_active_cloud(self, cloud_id: int):
         """Set the active cloud storage"""
@@ -90,9 +111,9 @@ class CloudStorageService:
         for cloud_id, cloud in [(1, self.cloud_1), (2, self.cloud_2), (3, self.cloud_3)]:
             try:
                 cloud['client'].head_bucket(Bucket=cloud['bucket'])
-                print(f"✅ Connected to {cloud['name']}: {cloud['bucket']}")
+                print(f"[ok] Connected to {cloud['name']}: {cloud['bucket']}")
             except Exception as e:
-                print(f"⚠️ Warning: Could not connect to {cloud['name']}: {e}")
+                print(f"[warn] Could not connect to {cloud['name']}: {e}")
     
     def switch_cloud(self, cloud_id: int) -> bool:
         """Switch to a different cloud storage"""
@@ -207,19 +228,19 @@ class CloudStorageService:
         return image_urls
     
     async def upload_pdf_as_images(
-        self, 
-        pdf_path: str, 
-        manga_slug: str, 
+        self,
+        pdf_path: str,
+        manga_slug: str,
         chapter_number: int
     ) -> List[str]:
         """
         Convert PDF to images and upload to cloud storage using PyMuPDF
-        
+
         Args:
             pdf_path: Path to PDF file
             manga_slug: Manga identifier (e.g., 'one-piece')
             chapter_number: Chapter number
-            
+
         Returns:
             List of image URLs
         """
@@ -227,41 +248,40 @@ class CloudStorageService:
             import fitz  # PyMuPDF
         except ImportError:
             raise Exception(
-                "❌ PyMuPDF not installed.\n\n"
-                "Install with: pip install PyMuPDF"
+                "PyMuPDF not installed.\n\nInstall with: pip install PyMuPDF"
             )
-        
+
         try:
             # Open PDF document
             pdf_document = fitz.open(pdf_path)
             total_pages = len(pdf_document)
-            print(f"📄 Processing PDF: {total_pages} pages")
-            
+            print(f"Processing PDF: {total_pages} pages")
+
             # Prepare upload tasks
             upload_tasks = []
-            
+
             # Process each page
             for page_num in range(total_pages):
                 # Load page
                 page = pdf_document.load_page(page_num)
-                
+
                 # Render page to pixmap (image)
                 # matrix for scaling: 2.0 = 200% zoom for better quality
                 mat = fitz.Matrix(2.0, 2.0)
                 pix = page.get_pixmap(matrix=mat)
-                
+
                 # Convert pixmap to PIL Image
                 img_data = pix.tobytes("jpeg")
-                
+
                 # Optimize image with PIL
                 img = Image.open(io.BytesIO(img_data))
                 img_byte_arr = io.BytesIO()
                 img.save(img_byte_arr, format='JPEG', quality=85, optimize=True)
                 img_byte_arr.seek(0)
-                
+
                 # Create file path in cloud
                 file_path = f"manga/{manga_slug}/chapter_{chapter_number}/page_{page_num + 1:03d}.jpg"
-                
+
                 # Create upload task (don't await yet - we'll upload in parallel)
                 task = self.upload_image(
                     img_byte_arr.getvalue(),
@@ -269,26 +289,26 @@ class CloudStorageService:
                     'image/jpeg'
                 )
                 upload_tasks.append((page_num + 1, file_path, task))
-            
+
             # Close PDF document
             pdf_document.close()
-            
+
             # Upload all pages in parallel
-            print(f"☁️ Uploading {total_pages} pages to cloud storage...")
+            print(f"Uploading {total_pages} pages to cloud storage...")
             image_urls = []
-            
+
             for page_num, file_path, task in upload_tasks:
                 url = await task
                 image_urls.append(url)
-                print(f"✅ Uploaded page {page_num}/{total_pages}: {file_path}")
-            
-            print(f"🎉 Successfully uploaded {total_pages} pages!")
+                print(f"Uploaded page {page_num}/{total_pages}: {file_path}")
+
+            print(f"Successfully uploaded {total_pages} pages!")
             return image_urls
-            
+
         except Exception as e:
-            print(f"❌ Error processing PDF: {e}")
+            print(f"Error processing PDF: {e}")
             raise
-    
+
     async def upload_cover_image(self, image_data: bytes, manga_slug: str) -> str:
         """
         Upload manga cover image

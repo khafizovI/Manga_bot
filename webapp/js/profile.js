@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './apiConfig.js';
 import { getUser, getSubscription, isSubscribed, getDaysRemaining, login, logout, setActiveSubscription, updateUserAvatar } from './auth.js';
 
 updateUserAvatar();
@@ -31,10 +32,6 @@ async function renderProfile() {
     // Fetch full profile data from backend
     let profileData = null;
     try {
-      const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
-      const API_BASE_URL = LOCAL_HOSTS.includes(window.location.hostname)
-        ? 'http://localhost:8000'
-        : 'https://your-backend-url.com';
       const response = await fetch(`${API_BASE_URL}/api/profile/${user.tg_id}`);
       if (response.ok) {
         profileData = await response.json();

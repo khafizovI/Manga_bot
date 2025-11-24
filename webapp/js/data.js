@@ -1,8 +1,4 @@
-// API Configuration
-const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
-const API_BASE_URL = LOCAL_HOSTS.includes(window.location.hostname)
-  ? 'http://localhost:8000'
-  : 'https://your-backend-url.com';
+import { API_BASE_URL } from './apiConfig.js';
 
 // Fetch manga list from backend
 export async function fetchMangaList() {
@@ -27,12 +23,12 @@ export async function fetchMangaList() {
   } catch (error) {
     console.error('Error fetching manga list:', error);
     // Return fallback data if API fails
-    return mangaList;
+    return fallbackMangaList;
   }
 }
 
-// Initialize manga list (will be populated from API)
-export let mangaList = [];
+// Initialize manga list (prefill fallback, then replace on API success)
+export let mangaList = [...fallbackMangaList];
 
 // Load manga list on module initialization
 fetchMangaList().then(data => {
@@ -40,7 +36,10 @@ fetchMangaList().then(data => {
     mangaList.length = 0;
     mangaList.push(...data);
   }
-}).catch(err => console.error('Failed to load manga:', err));
+}).catch(err => {
+  console.error('Failed to load manga:', err);
+  // keep fallbackMangaList in place
+});
 
 // Fallback hardcoded data (for development/offline)
 const fallbackMangaList = [

@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -10,11 +11,11 @@ async def lifespan(app: FastAPI):
     """Startup and shutdown events"""
     # Startup
     await init_db()
-    print("✅ Database initialized")
+    print("[ok] Database initialized")
     yield
     # Shutdown
     await close_db()
-    print("✅ Database connection closed")
+    print("[ok] Database connection closed")
 
 
 app = FastAPI(
@@ -61,9 +62,10 @@ async def health_check():
 
 if __name__ == "__main__":
     import uvicorn
+    port = int(os.getenv("BACKEND_PORT", "9100"))
     uvicorn.run(
         "backend.main:app",
         host="0.0.0.0",
-        port=8000,
+        port=port,
         reload=True
     )
